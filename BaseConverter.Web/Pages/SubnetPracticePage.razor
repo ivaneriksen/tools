@@ -30,8 +30,10 @@
                     </div>
                 </div>
                 <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-outline-primary" @ref="newButtonRef" @onclick="NewProblem">New problem</button>
-                    <button class="btn btn-outline-secondary" @onclick="ToggleCheatSheet">Cheat sheet</button>
+                    <button class="btn btn-outline-primary" @ref="newButtonRef" @onclick="NewProblem" @onkeydown="ButtonKey">New problem</button>
+                    <button class="btn btn-outline-secondary" @onclick="ToggleCheatSheet">
+                        Cheat sheet <span class="text-secondary small">(+)</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -58,7 +60,7 @@
                         <p class="mb-2">@CurrentStep.Question</p>
                         <form @onsubmit="Check">
                             <div class="input-group">
-                                <input class="form-control font-monospace" @bind="input" @bind:event="oninput" @ref="inputRef" />
+                                <input class="form-control font-monospace" @bind:get="input" @bind:set="OnInput" @bind:event="oninput" @ref="inputRef" />
                                 <button type="submit" class="btn btn-outline-primary">Check</button>
                                 <button type="button" class="btn btn-outline-secondary" @onclick="Hint">Hint</button>
                             </div>
@@ -223,6 +225,11 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender)
+        {
+            await newButtonRef.FocusAsync();
+            return;
+        }
         if (!focusInput) return;
         focusInput = false;
 
@@ -247,5 +254,45 @@
     {
         showCheatSheet = !showCheatSheet;
         focusInput = true;
+    }
+
+    private void OnInput(string value)
+    {
+        bool typing = value.Length > input.Length;
+
+        // Numpad + toggles the cheat sheet
+        if (value.Contains('+'))
+        {
+            value = value.Replace("+", "");
+            showCheatSheet = !showCheatSheet;
+            typing = false;
+        }
+
+        // Only for answers that are IP addresses
+        if (CurrentStep is not null && CurrentStep.Answer.Contains('.'))
+        {
+            value = value.Replace(',', '.');
+
+            if (value.EndsWith(".."))
+                value = value[..^1];
+
+            if (typing)
+            {
+                string address = value.Split(' ', '-').Last();
+                string lastOctet = address.Split('.').Last();
+                int dots = address.Count(c => c == '.');
+
+                if (dots < 3 && lastOctet.Length == 3 && lastOctet.All(char.IsDigit))
+                    value += ".";
+            }
+        }
+
+        input = value;
+    }
+
+    private void ButtonKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "+")
+            ToggleCheatSheet();
     }
 }
