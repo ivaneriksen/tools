@@ -50,7 +50,21 @@
             {
                 Console.WriteLine(Converter.GroupDigits(test));
             }
-         
+
+            Console.WriteLine("---IPV4---");
+            string[] ipv4Test =
+            {
+                "192.10.10.1",
+                "192.192.192.1",
+                "1.0.0.0"
+            };
+            foreach (string test in ipv4Test)
+            {
+                uint uintRes = Ipv4.Parse(test);
+                Console.WriteLine(": " + uintRes);
+                string stringRes = Ipv4.Format(uintRes);
+                Console.WriteLine(stringRes);
+            }
 
         }
     }

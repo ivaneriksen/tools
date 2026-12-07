@@ -224,3 +224,12 @@ h1 {
     font-size: 1.25rem;
     transition: ease-in-out;
 }
+
+.hint-1 {
+    color: #ffe08a;
+}
+/* light yellow: 1 hint */
+.hint-2 {
+    color: #f0a500;
+}
+/* dark yellow/amber: 2 hints */

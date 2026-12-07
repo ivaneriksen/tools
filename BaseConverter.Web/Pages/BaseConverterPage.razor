@@ -40,22 +40,24 @@
 
                     <div class="row g-2">
                         <div class="col-9">
-                            <label class="form-label" for="result">Result</label>
+                            
                             <div class="input-group">
                                 <input id="result" class="form-control font-monospace" value="@(toBase == 2 && !string.IsNullOrEmpty(result) ? Converter.GroupDigits(result) : result)" readonly />
                                 <button type="button" class="btn @(copied ? "btn-copied" : "btn-outline-primary")" @onclick="CopyResult" aria-label="Copy result">
                                     <i class="bi @(copied ? "bi-check-lg" : "bi-clipboard")"></i>
                                 </button>
                             </div>
+                            <label class="form-label mt-2" for="result">Result</label>
                         </div>
                         <div class="col-3">
-                            <label class="form-label" for="toBase">To base</label>
+                            
                             <select id="toBase" class="form-select" @bind="toBase">
                                 @for (int b = 2; b <= 36; b++)
                                 {
                                     <option value="@b">@b</option>
                                 }
                             </select>
+                            <label class="form-label mt-2" for="toBase">To base</label>
                         </div>
                     </div>
 
@@ -64,6 +66,18 @@
                         <div class="alert alert-danger mt-4 mb-0">@errorMessage</div>
                     }
                 </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body p-4">
+                <p class="mb-1">1. Type the number in the Number field. Letters work for bases above <span class="font-monospace">10 (A = 10 ... Z = 35)</span> and spaces are ignored, so <span class="font-monospace">1011 0111</span> is fine.</p>
+                <p class="mb-1">2. Choose the number’s base under From base, and the base you want under To base.</p>
+                <p class="mb-1">3. Press Convert, or just hit Enter.</p>
+                <p class="mb-1"><i class="bi bi-arrow-down-up" aria-hidden="true"></i> swaps the two bases and moves the result up as the new number.</p>
+                <p class="mb-1"><i class="bi bi-clipboard" aria-hidden="true"></i> copies the result. Binary results are copied without spaces.</p>
+                <p class="mb-0">Negative numbers aren’t supported, and very large numbers will show an error.</p>
             </div>
         </div>
     </div>
