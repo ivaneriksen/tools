@@ -30,9 +30,11 @@
                     </div>
                 </div>
                 <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-outline-primary" @ref="newButtonRef" @onclick="NewProblem" @onkeydown="ButtonKey">New problem</button>
+                    <button class="btn btn-outline-primary" @ref="newButtonRef" @onclick="NewProblem" @onkeydown="ButtonKey">
+                        New problem <span class="small opacity-75"><i class="bi bi-arrow-return-left"></i></span>
+                    </button>
                     <button class="btn btn-outline-secondary" @onclick="ToggleCheatSheet">
-                        Cheat sheet <span class="text-secondary small">(+)</span>
+                        Cheat sheet <span class="small opacity-75">(+)</span>
                     </button>
                 </div>
             </div>
