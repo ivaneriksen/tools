@@ -66,6 +66,51 @@
                 Console.WriteLine(stringRes);
             }
 
+            Console.WriteLine("---Random Problems---");
+            Random rng = new Random();
+            const int total = 100_000;
+            Dictionary<int, int> counts = new Dictionary<int, int>();
+
+            for (int i = 0; i < total; i++)
+            {
+                SubnetProblem problem = SubnetProblem.Generate(SubnetProblem.RandomClass(rng), ProblemType.Cidr, rng);
+                counts[problem.Prefix] = counts.GetValueOrDefault(problem.Prefix) + 1;
+            }
+            bool showIndividualPercentages = false;
+            if (showIndividualPercentages)
+            {
+                foreach (var kvp in counts.OrderBy(k => k.Key))
+                {
+                    Console.WriteLine($"/{kvp.Key}: {kvp.Value,5} ({kvp.Value * 100.0 / total:F1}%)");
+                }
+            }
+            // Check that /9-/16 come up about equally often
+            var high = counts.Where(k => k.Key >= 9 && k.Key <= 16).Select(k => k.Value).ToList();
+            int min = high.Min();
+            int max = high.Max();
+            double average = high.Average();
+            bool even = max - min < average * 0.10;
+
+            Console.WriteLine();
+            Console.WriteLine($"/9-/16: min {min}, max {max}, average {average:F0} ->\t {(even ? "Even" : "Uneven")}");
+
+            // Check that /17-/24 come up about equally often
+            high = counts.Where(k => k.Key >= 17 && k.Key <= 24).Select(k => k.Value).ToList();
+            min = high.Min();
+            max = high.Max();
+            average = high.Average();
+            even = max - min < average * 0.10;
+
+            Console.WriteLine($"/17-/24: min {min}, max {max}, average {average:F0} ->\t {(even ? "Even" : "Uneven")}");
+
+            // Check that /25-/30 come up about equally often
+            high = counts.Where(k => k.Key >= 25 && k.Key <= 30).Select(k => k.Value).ToList();
+            min = high.Min();
+            max = high.Max();
+            average = high.Average();
+            even = max - min < average * 0.10;
+
+            Console.WriteLine($"/25-/30: min {min}, max {max}, average {average:F0} ->\t {(even ? "Even" : "Uneven")}");
         }
     }
 }
