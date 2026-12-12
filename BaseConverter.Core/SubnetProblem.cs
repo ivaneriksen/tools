@@ -5,12 +5,14 @@ namespace BaseConverter.Core
     {
         Subnets,
         Hosts,
-        Both
+        Both,
+        Cidr
     }
 
     public record SubnetStep(string Question, string Answer, string Hint1, string Hint2);
     public record SubnetProblem
     {
+        public const bool PrivateOnly = true;
         public uint Network { get; init; }
         public ProblemType Type { get; init; }
         public int NeededSubnets { get; init; }
@@ -34,6 +36,30 @@ namespace BaseConverter.Core
             {
                 neededHosts = 0;
             }
+            else if ( type == ProblemType.Cidr)
+            {
+                neededHosts = 0;
+                neededSubnets = 0;
+                if (PrivateOnly)
+                {
+                    if (addressClass == 'A')
+                    {
+                        network = 10u << 24;
+                    }
+                    else if (addressClass == 'B')
+                    {
+                        network = (172u << 24) + (16u << 16);
+                    }
+                    else if (addressClass == 'C')
+                    {
+                        network = (192u << 24) + (168u << 16) + ((uint)rng.Next(0, 256) << 8);
+                    }   
+                }
+                else
+                {
+                    network = Ipv4.RandomNetwork(addressClass, rng);
+                }
+            }
             return new SubnetProblem
             {
                 Network = network,
@@ -44,7 +70,7 @@ namespace BaseConverter.Core
             };
         }
 
-        public List<SubnetStep> BuildSteps(Random rng)
+        public List<SubnetStep> BuildSteps(Random rng, bool includeRanges = true)
         {
             var steps = new List<SubnetStep>();
             void Add(string question, string answer, string hint1, string hint2) =>
@@ -92,7 +118,7 @@ namespace BaseConverter.Core
                     $"Class {addressClass} has {classHostBits} host bits in total.",
                     $"{classHostBits} - {hostBits} = ?");
             }
-            else
+            else if (Type == ProblemType.Subnets || Type == ProblemType.Both)
             {
                 Add($"You need {NeededSubnets} subnets. How many bits do you borrow?",
                     BorrowedBits.ToString(),
@@ -103,9 +129,18 @@ namespace BaseConverter.Core
             // 4. Custom mask
             Add("What is the custom subnet mask?",
                 Ipv4.Format(customMask),
-                $"Default /{defaultPrefix} + {BorrowedBits} borrowed bits = /{Prefix}.",
+                Type == ProblemType.Cidr
+                    ? $"/{Prefix} means the first {Prefix} bits are 1s."
+                    : $"Default /{defaultPrefix} + {BorrowedBits} borrowed bits = /{Prefix}.",
                 "Full 8 bits = 255. Leftover bits: 1=128, 2=192, 3=224, 4=240, 5=248, 6=252, 7=254.");
 
+            if (Type == ProblemType.Cidr)
+            {
+                Add("How many bits are borrowed?",
+                    BorrowedBits.ToString(),
+                    $"The network part grew from the default prefix (/{defaultPrefix}) to the custom prefix (/{Prefix}).",
+                    $"{Prefix} - {defaultPrefix} = ?");
+            }
             // 5-7. Counts
             Add("What is the total number of subnets?",
                 totalSubnets.ToString(),
@@ -122,46 +157,49 @@ namespace BaseConverter.Core
                 "Two addresses in every subnet can't be given to a device.",
                 "Subtract the subnet number and the broadcast address.");
 
-            // 8. Block size (only when it differs from total host addresses)
-            if (hostBits > 8)
+            // These are only added if includeRanges is true
+            if (includeRanges)
             {
-                Add($"How much does each subnet jump in the {octetName} octet?",
-                    blockSize.ToString(),
-                    $"The {octetName} octet of the mask is {maskOctet}.",
-                    $"256 - {maskOctet} = ?");
+                // 8. Block size (only when it differs from total host addresses)
+                if (hostBits > 8)
+                {
+                    Add($"How much does each subnet jump in the {octetName} octet?",
+                        blockSize.ToString(),
+                        $"The {octetName} octet of the mask is {maskOctet}.",
+                        $"256 - {maskOctet} = ?");
+                }
+
+                // 9-12. Nth subnet questions
+                int RandomN() => rng.Next(2, Math.Min(totalSubnets, 16) + 1);
+
+                int n1 = RandomN();
+                var s1 = Ipv4.GetSubnet(Network, Prefix, n1);
+                Add($"What is the range of the {Ordinal(n1)} subnet?",
+                    $"{Ipv4.Format(s1.Network)} - {Ipv4.Format(s1.Broadcast)}",
+                    $"The 1st subnet starts at {network}. Each next one is {blockSize} higher in the {octetName} octet.",
+                    $"It starts at {Ipv4.Format(s1.Network)} and ends right before the next subnet.");
+
+                int n2 = RandomN();
+                var s2 = Ipv4.GetSubnet(Network, Prefix, n2);
+                Add($"What is the subnet number of the {Ordinal(n2)} subnet?",
+                    Ipv4.Format(s2.Network),
+                    $"Start at {network} and jump {n2 - 1} blocks of {blockSize} in the {octetName} octet.",
+                    $"{n2 - 1} × {blockSize} = {(n2 - 1) * blockSize}. Every 256 carries 1 into the octet before.");
+
+                int n3 = RandomN();
+                var s3 = Ipv4.GetSubnet(Network, Prefix, n3);
+                Add($"What is the broadcast address of the {Ordinal(n3)} subnet?",
+                    Ipv4.Format(s3.Broadcast),
+                    $"The {Ordinal(n3)} subnet starts at {Ipv4.Format(s3.Network)}.",
+                    "Broadcast = the last address, right before the next subnet starts.");
+
+                int n4 = RandomN();
+                var s4 = Ipv4.GetSubnet(Network, Prefix, n4);
+                Add($"What are the assignable addresses of the {Ordinal(n4)} subnet?",
+                    $"{Ipv4.Format(s4.Network + 1)} - {Ipv4.Format(s4.Broadcast - 1)}",
+                    $"The {Ordinal(n4)} subnet is {Ipv4.Format(s4.Network)} - {Ipv4.Format(s4.Broadcast)}.",
+                    "Leave out the first address (subnet number) and the last (broadcast).");
             }
-
-            // 9-12. Nth subnet questions
-            int RandomN() => rng.Next(2, Math.Min(totalSubnets, 16) + 1);
-
-            int n1 = RandomN();
-            var s1 = Ipv4.GetSubnet(Network, Prefix, n1);
-            Add($"What is the range of the {Ordinal(n1)} subnet?",
-                $"{Ipv4.Format(s1.Network)} - {Ipv4.Format(s1.Broadcast)}",
-                $"The 1st subnet starts at {network}. Each next one is {blockSize} higher in the {octetName} octet.",
-                $"It starts at {Ipv4.Format(s1.Network)} and ends right before the next subnet.");
-
-            int n2 = RandomN();
-            var s2 = Ipv4.GetSubnet(Network, Prefix, n2);
-            Add($"What is the subnet number of the {Ordinal(n2)} subnet?",
-                Ipv4.Format(s2.Network),
-                $"Start at {network} and jump {n2 - 1} blocks of {blockSize} in the {octetName} octet.",
-                $"{n2 - 1} × {blockSize} = {(n2 - 1) * blockSize}. Every 256 carries 1 into the octet before.");
-
-            int n3 = RandomN();
-            var s3 = Ipv4.GetSubnet(Network, Prefix, n3);
-            Add($"What is the broadcast address of the {Ordinal(n3)} subnet?",
-                Ipv4.Format(s3.Broadcast),
-                $"The {Ordinal(n3)} subnet starts at {Ipv4.Format(s3.Network)}.",
-                "Broadcast = the last address, right before the next subnet starts.");
-
-            int n4 = RandomN();
-            var s4 = Ipv4.GetSubnet(Network, Prefix, n4);
-            Add($"What are the assignable addresses of the {Ordinal(n4)} subnet?",
-                $"{Ipv4.Format(s4.Network + 1)} - {Ipv4.Format(s4.Broadcast - 1)}",
-                $"The {Ordinal(n4)} subnet is {Ipv4.Format(s4.Network)} - {Ipv4.Format(s4.Broadcast)}.",
-                "Leave out the first address (subnet number) and the last (broadcast).");
-
             return steps;
         }
 
@@ -176,6 +214,9 @@ namespace BaseConverter.Core
                 _ => $"{n}th"
             };
         }
+
+        public static char RandomClass(Random rng) => "ABC"[rng.Next(3)];
+        public static ProblemType RandomType(Random rng) => (ProblemType)rng.Next(Enum.GetValues<ProblemType>().Length);
 
         public static bool IsCorrect(string input, string answer) => Normalize(input) == Normalize(answer);
 

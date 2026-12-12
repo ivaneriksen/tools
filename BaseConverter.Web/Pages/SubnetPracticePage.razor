@@ -26,15 +26,22 @@
                             <option value="Subnets">Subnets</option>
                             <option value="Hosts">Hosts</option>
                             <option value="Both">Both</option>
+                            <option value="Cidr">CIDR</option>
                         </select>
+                    </div>
+                    <div class="col-6">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="includeRanges" @bind="includeRanges" />
+                            <label class="form-check-label" for="includeRanges">Show IP range questions</label>
+                        </div>
                     </div>
                 </div>
                 <div class="d-flex gap-2 mt-3">
                     <button class="btn btn-outline-primary" @ref="newButtonRef" @onclick="NewProblem" @onkeydown="ButtonKey">
-                        New problem <span class="small opacity-75"><i class="bi bi-arrow-return-left"></i></span>
+                        New problem <span class="small opacity-75"><kbd><i class="bi bi-arrow-return-left"></i></kbd></span>
                     </button>
                     <button class="btn btn-outline-secondary" @onclick="ToggleCheatSheet">
-                        Cheat sheet <span class="small opacity-75">(+)</span>
+                        Cheat sheet <span class="small opacity-75"><kbd>+</kbd></span>
                     </button>
                 </div>
             </div>
@@ -45,7 +52,8 @@
             <div class="card">
                 <div class="card-body">
                     <h2 class="fs-5 mb-3">Problem</h2>
-                    <p class="mb-1">Network address: <span class="font-monospace">@Ipv4.Format(problem.Network)</span></p>
+                    <p class="mb-1">Network address: <span class="font-monospace">@Ipv4.Format(problem.Network)
+                        @if (problem.Type == ProblemType.Cidr){<text>/@problem.Prefix</text>}</span></p>
                     @if (problem.NeededSubnets > 0)
                     {
                         <p class="mb-1">Needed subnets: <span class="font-monospace">@problem.NeededSubnets</span></p>
@@ -151,6 +159,7 @@
     private string selectedClass = "Mix";
     private string selectedType = "Mix";
     private bool showCheatSheet;
+    private bool includeRanges = false;
 
     private SubnetProblem? problem;
     private List<SubnetStep> steps = new();
@@ -168,13 +177,13 @@
 
     private void NewProblem()
     {
-        char addressClass = selectedClass == "Mix" ? "ABC"[rng.Next(3)] : selectedClass[0];
+        char addressClass = selectedClass == "Mix" ? SubnetProblem.RandomClass(rng) : selectedClass[0];
         ProblemType type = selectedType == "Mix"
-            ? (ProblemType)rng.Next(3)
+            ? SubnetProblem.RandomType(rng)
             : Enum.Parse<ProblemType>(selectedType);
 
         problem = SubnetProblem.Generate(addressClass, type, rng);
-        steps = problem.BuildSteps(rng);
+        steps = problem.BuildSteps(rng, includeRanges);
         finished = new();
         currentIndex = 0;
         ResetStep();

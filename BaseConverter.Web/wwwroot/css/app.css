@@ -182,7 +182,14 @@ body {
 .btn {
     border-radius: 8px;
 }
-
+    .btn kbd {
+        color: inherit;
+        border: 1px solid currentColor;
+        line-height: 1;
+        vertical-align: middle;
+        font-size: 0.75em;
+        background: transparent;
+    }
 .form-check-input:checked {
     background-color: transparent;
     border-color: var(--accent);
