@@ -1,4 +1,5 @@
 ﻿@page "/subnet-practice"
+@inject IJSRuntime JS
 
 <PageTitle>Subnet Practice</PageTitle>
 
@@ -37,7 +38,7 @@
                     </div>
                 </div>
                 <div class="d-flex gap-2 mt-3">
-                    <button class="btn btn-outline-primary" @ref="newButtonRef" @onclick="NewProblem" @onkeydown="ButtonKey">
+                    <button class="btn btn-outline-primary" @ref="newButtonRef" @onclick="NewProblem" @onkeydown="OnNewButtonKeyDown">
                         New problem <span class="small opacity-75"><kbd><i class="bi bi-arrow-return-left"></i></kbd></span>
                     </button>
                     <button class="btn btn-outline-secondary" @onclick="ToggleCheatSheet">
@@ -52,56 +53,63 @@
             <div class="card mb-4">
                 <div class="card-body">
                     <h2 class="fs-5 mb-3">Problem</h2>
-                    <p class="mb-1">Network address: <span class="font-monospace">@Ipv4.Format(problem.Network)
-                        @if (problem.Type == ProblemType.Cidr){<text>/@problem.Prefix</text>}</span></p>
-                    @if (problem.NeededSubnets > 0)
-                    {
-                        <p class="mb-1">Needed subnets: <span class="font-monospace">@problem.NeededSubnets</span></p>
-                    }
-                    @if (problem.NeededHosts > 0)
-                    {
-                        <p class="mb-1">Needed usable hosts: <span class="font-monospace">@problem.NeededHosts</span></p>
-                    }
-                    <hr />
+                    <p class="mb-1">
+                        Network address: <span class="font-monospace">
+                        @Ipv4.Format(problem.Network)
+                        @if (problem.Type == ProblemType.Cidr)
+                        {
+                            <text>/@problem.Prefix</text>
+                        }
+                    </span>
+                </p>
+                @if (problem.NeededSubnets > 0)
+                {
+                    <p class="mb-1">Needed subnets: <span class="font-monospace">@problem.NeededSubnets</span></p>
+                }
+                @if (problem.NeededHosts > 0)
+                {
+                    <p class="mb-1">Needed usable hosts: <span class="font-monospace">@problem.NeededHosts</span></p>
+                }
+                <hr />
 
-                    @if (CurrentStep is not null)
+                @if (CurrentStep is not null)
+                {
+                    <p class="text-secondary small mb-1">Step @(currentIndex + 1) of @steps.Count</p>
+                    <p class="mb-2">@CurrentStep.Question</p>
+                    <form @onsubmit="Check">
+                        <div class="input-group">
+                            <input class="form-control font-monospace" @bind:get="input" @bind:set="OnAnswerInput" @bind:event="oninput" @ref="inputRef" />
+                            <button type="submit" class="btn btn-outline-primary">Check</button>
+                            <button type="button" class="btn btn-outline-secondary" @onclick="Hint">Hint</button>
+                        </div>
+                    </form>
+                    @if (hintsUsed >= 1)
                     {
-                        <p class="text-secondary small mb-1">Step @(currentIndex + 1) of @steps.Count</p>
-                        <p class="mb-2">@CurrentStep.Question</p>
-                        <form @onsubmit="Check">
-                            <div class="input-group">
-                                <input class="form-control font-monospace" @bind:get="input" @bind:set="OnInput" @bind:event="oninput" @ref="inputRef" />
-                                <button type="submit" class="btn btn-outline-primary">Check</button>
-                                <button type="button" class="btn btn-outline-secondary" @onclick="Hint">Hint</button>
-                            </div>
-                        </form>
-                        @if (hintsUsed >= 1)
-                        {
-                            <p class="small text-warning mt-2 mb-0"><i class="bi bi-lightbulb"></i> @CurrentStep.Hint1</p>
-                        }
-                        @if (hintsUsed >= 2)
-                        {
-                            <p class="small text-warning mt-1 mb-0"><i class="bi bi-lightbulb"></i> @CurrentStep.Hint2</p>
-                        }
-                        @if (feedback is not null)
-                        {
-                            <p class="small text-danger mt-2 mb-0">@feedback</p>
-                        }
+                        <p class="small text-warning mt-2 mb-0"><i class="bi bi-lightbulb"></i> @CurrentStep.Hint1</p>
                     }
-                    else
+                    @if (hintsUsed >= 2)
                     {
-                        <p class="mb-0">Problem solved! Press <strong>New problem</strong> for another one.</p>
+                        <p class="small text-warning mt-1 mb-0"><i class="bi bi-lightbulb"></i> @CurrentStep.Hint2</p>
                     }
-                </div>
+                    @if (feedback is not null)
+                    {
+                        <p class="small text-danger mt-2 mb-0">@feedback</p>
+                    }
+                }
+                else
+                {
+                    <p class="mb-0">Problem solved! Press <strong>New problem</strong> for another one.</p>
+                }
             </div>
-        }
+        </div>
+    }
     <div class="card">
         <div class="card-body">
             <h2 class="fs-5 mb-1">Answer key</h2>
             <p class="text-secondary small mb-3">Check a CIDR problem from class, e.g. 172.16.0.0/22</p>
             <form @onsubmit="ShowAnswers">
                 <div class="input-group">
-                    <input class="form-control font-monospace" @bind="keyInput" @bind:event="oninput" />
+                    <input class="form-control font-monospace" @bind:get="keyInput" @bind:set="OnKeyInput" @bind:event="oninput" @ref="keyInputRef" @onclick="SelectKeyInput" />
                     <button type="submit" class="btn btn-outline-primary">Show answers</button>
                 </div>
             </form>
@@ -131,61 +139,61 @@
             }
         </div>
     </div>
-    </div>
+</div>
 
-    <div class="col-lg-6">
-        @if (showCheatSheet)
-        {
-            <div class="card mb-4">
-                <div class="card-body p-3">
-                    <h2 class="fs-6 mb-2">Cheat sheet</h2>
-                    <div class="small text-secondary mb-1">Powers of 2</div>
-                    <div class="row g-1 small font-monospace mb-3">
-                        @for (int col = 0; col < 3; col++)
-                        {
-                            <div class="col-4">
-                                <div class="text-secondary">@(new[] { "4th", "3rd", "2nd" }[col]) octet</div>
-                                @for (int n = col * 8 + 1; n <= col * 8 + 8; n++)
-                                {
-                                    <div>2^@n = @((1 << n).ToString("N0"))</div>
-                                }
-                            </div>
-                        }
-                    </div>
-                    <div class="small text-secondary mb-1">Bits in the octet → mask → block size</div>
-                    <table class="table table-sm small font-monospace mb-0">
-                        <thead>
-                            <tr><th>Bits</th><th>Mask</th><th>Block</th></tr>
-                        </thead>
-                        <tbody>
-                            @for (int bits = 1; bits <= 8; bits++)
-                            {
-                                int block = 256 >> bits;
-                                <tr><td>@bits</td><td>@(256 - block)</td><td>@block</td></tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        }
-        @if (finished.Count > 0)
-        {
-            <div class="card">
-                <div class="card-body p-3">
-                    <h2 class="fs-6 mb-2">Worksheet</h2>
-                    @foreach (var f in finished)
+<div class="col-lg-6">
+    @if (showCheatSheet)
+    {
+        <div class="card mb-4">
+            <div class="card-body p-3">
+                <h2 class="fs-6 mb-2">Cheat sheet</h2>
+                <div class="small text-secondary mb-1">Powers of 2</div>
+                <div class="row g-1 small font-monospace mb-3">
+                    @for (int col = 0; col < 3; col++)
                     {
-                        <div class="d-flex justify-content-between align-items-baseline gap-3 mb-1 small">
-                            <span class="text-secondary">
-                                <i class="bi @IconClass(f) @ColorClass(f)"></i> @f.Step.Question
-                            </span>
-                            <span class="font-monospace text-success text-nowrap">@f.Step.Answer</span>
+                        <div class="col-4">
+                            <div class="text-secondary">@(new[] { "4th", "3rd", "2nd" }[col]) octet</div>
+                            @for (int n = col * 8 + 1; n <= col * 8 + 8; n++)
+                            {
+                                <div>2^@n = @((1 << n).ToString("N0"))</div>
+                            }
                         </div>
                     }
                 </div>
+                <div class="small text-secondary mb-1">Bits in the octet → mask → block size</div>
+                <table class="table table-sm small font-monospace mb-0">
+                    <thead>
+                        <tr><th>Bits</th><th>Mask</th><th>Block</th></tr>
+                    </thead>
+                    <tbody>
+                        @for (int bits = 1; bits <= 8; bits++)
+                        {
+                            int block = 256 >> bits;
+                            <tr><td>@bits</td><td>@(256 - block)</td><td>@block</td></tr>
+                        }
+                    </tbody>
+                </table>
             </div>
-        }
-    </div>
+        </div>
+    }
+    @if (finished.Count > 0)
+    {
+        <div class="card">
+            <div class="card-body p-3">
+                <h2 class="fs-6 mb-2">Worksheet</h2>
+                @foreach (var f in finished)
+                {
+                    <div class="d-flex justify-content-between align-items-baseline gap-3 mb-1 small">
+                        <span class="text-secondary">
+                            <i class="bi @IconClass(f) @ColorClass(f)"></i> @f.Step.Question
+                        </span>
+                        <span class="font-monospace text-success text-nowrap">@f.Step.Answer</span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
 </div>
 
 @code {
@@ -213,6 +221,7 @@
     private string? keyError;
     private List<SubnetStep> keySteps = new();
     private bool keyIsRouterLink;
+    private ElementReference keyInputRef;
 
     private SubnetStep? CurrentStep => currentIndex < steps.Count ? steps[currentIndex] : null;
 
@@ -312,8 +321,7 @@
     {
         { Revealed: true } => "text-danger",
         { HintsUsed: 2 } => "hint-2",
-        {
-            HintsUsed: 1 } => "hint-1",
+        { HintsUsed: 1 } => "hint-1",
         _ => "text-success"
     };
 
@@ -326,11 +334,10 @@
         focusInput = true;
     }
 
-    private void OnInput(string? value)
+    private void OnAnswerInput(string? value)
     {
-        value ??= ""; // If values is null, make it an empty string
+        value ??= ""; // If value is null, make it an empty string
         bool typing = value.Length > input.Length;
-        
 
         // Numpad + toggles the cheat sheet
         if (value.Contains('+'))
@@ -343,26 +350,47 @@
         // Only for answers that are IP addresses
         if (CurrentStep is not null && CurrentStep.Answer.Contains('.'))
         {
-            value = value.Replace(',', '.');
-
-            if (value.EndsWith(".."))
-                value = value[..^1];
-
-            if (typing)
-            {
-                string address = value.Split(' ', '-').Last();
-                string lastOctet = address.Split('.').Last();
-                int dots = address.Count(c => c == '.');
-
-                if (dots < 3 && lastOctet.Length == 3 && lastOctet.All(char.IsDigit))
-                    value += ".";
-            }
+            value = AutoFormatAddress(value, typing);
         }
 
         input = value;
     }
 
-    private void ButtonKey(KeyboardEventArgs e)
+    private async Task SelectKeyInput()
+    {
+        await JS.InvokeVoidAsync("selectAll", keyInputRef);
+    }
+
+    private void OnKeyInput(string? value)
+    {
+        value ??= "";
+        bool typing = value.Length > keyInput.Length;
+        keyInput = AutoFormatAddress(value, typing, addSlash: true);
+    }
+
+    private static string AutoFormatAddress(string value, bool typing, bool addSlash = false)
+    {
+        value = value.Replace(',', '.');
+        // Remove double dots at the end of the string
+        if (value.EndsWith(".."))
+            value = value[..^1];
+        // If the user is typing, and the last octet is 3 digits or 0, and there are less than 3 dots, add a dot at the end
+        // and a slash after the 4th octet if addSlash is true.
+        if (typing)
+        {
+            string address = value.Split(' ', '-').Last();
+            string lastOctet = address.Split('.').Last();
+            int dots = address.Count(c => c == '.');
+
+            if (dots < 3 && (lastOctet.Length == 3 || lastOctet == "0") && lastOctet.All(char.IsDigit))
+                value += ".";
+            if (addSlash && !value.Contains('/') && dots == 3 && (lastOctet.Length == 3 || lastOctet == "0") && lastOctet.All(char.IsDigit))
+                value += "/";
+        }
+        return value;
+    }
+
+    private void OnNewButtonKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "+")
             ToggleCheatSheet();
