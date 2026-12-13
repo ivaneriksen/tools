@@ -277,7 +277,20 @@ namespace BaseConverter.Core
         public static char RandomClass(Random rng) => "ABC"[rng.Next(3)];
         public static ProblemType RandomType(Random rng) => (ProblemType)rng.Next(Enum.GetValues<ProblemType>().Length);
 
-        public static bool IsCorrect(string input, string answer) => Normalize(input) == Normalize(answer);
+        public static bool IsCorrect(string input, string answer)
+        {
+            string i = Normalize(input);
+            string a = Normalize(answer);
+            if (a == "none" || a == "a" || a == "b" || a == "c")
+            {
+                if (i == "0") i = "none";
+                if (i == "1") i = "a";
+                if (i == "2") i = "b";
+                if (i == "3") i = "c";
+            }
+            
+            return i == a;
+        }
 
         private static string Normalize(string s) => s.ToLowerInvariant().Replace(" ", "").Replace("to", "-").Replace(",", "");
 

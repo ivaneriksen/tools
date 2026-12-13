@@ -5,6 +5,19 @@ namespace BaseConverter.Tests
     public class SubnetProblemTests
     {
         [Theory]
+        [InlineData("2", "B", true)]      // numpad 2 = class B
+        [InlineData("1", "B", false)]     // numpad 1 = class A, not B
+        [InlineData("b", "B", true)]      // letters still work
+        [InlineData("2", "2", true)]      // number answers are untouched
+        [InlineData("0", "None", true)]   // numpad 0 = None (/31)
+        [InlineData("0", "0", true)]      // usable hosts 0 still works
+        [InlineData(" 10.0.0.0 to 10.0.3.255", "10.0.0.0 - 10.0.3.255", true)] // spaces and "to"
+        public void IsCorrect_HandlesNumpadAndFormatting(string input, string answer, bool expected)
+        {
+            Assert.Equal(expected, SubnetProblem.IsCorrect(input, answer));
+        }
+
+        [Theory]
         [InlineData("172.16.0.0/22", 22)]
         [InlineData("192.168.10.0/27", 27)]
         [InlineData("10.0.0.0/19", 19)]
