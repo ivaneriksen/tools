@@ -13,7 +13,12 @@ Built to practice C# and web development, and to provide practical tools for stu
 - **Base Converter** - convert numbers between any bases from 2 to 36. Validates input and gives clear error messages for invalid digits, bases and numbers that are too large.
 - **Data Size Converter** - enter an amount and a unit and see it in all units at once: bits, bytes, network units (kbit, Mbit...), decimal units (kB, MB...) and binary units (KiB, MiB...). Updates live as you type.
 - **IPv6 Formatter** - turn an IPv6 address into its short, trimmed and full forms, with copy buttons. Validates the address and updates live as you type.
-- **Base Conversion Quiz** - practice converting between binary, octal, decimal and hex. Pick bases and difficulty (4, 8 or 16 bits), play freely or take a 60-second challenge with a high score saved locally in your browser.
+- **Port Lookup** - search common network ports by number, name, protocol or description, and see whether a port is well-known, registered or dynamic.
+
+## Practice
+
+- **Base Quiz** - practice converting between binary, octal, decimal and hex. Pick bases and difficulty (4, 8 or 16 bits), play freely or take a 60-second challenge with a high score saved locally in your browser.
+- **Subnet Practice** - endless random IPv4 subnetting problems (class A, B and C), solved step by step: class, masks, borrowed bits, subnets, hosts and optional IP range questions. Each step has two hints before the answer is revealed, and finished steps are colored by how you solved them. Includes a CIDR mode based on the exercises from class, an answer key where you can type in a problem like `172.16.0.0/22` and see all the answers, and numpad-friendly input (dots and slashes are added automatically).
 
 ## Tech stack
 
