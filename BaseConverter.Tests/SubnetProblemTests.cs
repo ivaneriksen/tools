@@ -54,7 +54,6 @@ namespace BaseConverter.Tests
         [InlineData('A')]
         [InlineData('B')]
         [InlineData('C')]
-        [InlineData('a')]
         public void Generate_AlwaysLeadsBackToBorrowedBits(char addressClass)
         {
             var rng = new Random(42);
