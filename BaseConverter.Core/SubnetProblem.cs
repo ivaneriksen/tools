@@ -55,10 +55,6 @@ namespace BaseConverter.Core
                         network = (192u << 24) + (168u << 16) + ((uint)rng.Next(0, 256) << 8);
                     }   
                 }
-                else
-                {
-                    network = Ipv4.RandomNetwork(addressClass, rng);
-                }
             }
             return new SubnetProblem
             {
@@ -158,7 +154,7 @@ namespace BaseConverter.Core
                 "Subtract the subnet number and the broadcast address.");
 
             // These are only added if includeRanges is true
-            if (includeRanges)
+            if (includeRanges && totalSubnets >= 2)
             {
                 // 8. Block size (only when it differs from total host addresses)
                 if (hostBits > 8)
@@ -196,13 +192,76 @@ namespace BaseConverter.Core
                 int n4 = RandomN();
                 var s4 = Ipv4.GetSubnet(Network, Prefix, n4);
                 Add($"What are the assignable addresses of the {Ordinal(n4)} subnet?",
-                    $"{Ipv4.Format(s4.Network + 1)} - {Ipv4.Format(s4.Broadcast - 1)}",
+                    (totalHosts < 4) ? "None" : $"{Ipv4.Format(s4.Network + 1)} - {Ipv4.Format(s4.Broadcast - 1)}",
                     $"The {Ordinal(n4)} subnet is {Ipv4.Format(s4.Network)} - {Ipv4.Format(s4.Broadcast)}.",
                     "Leave out the first address (subnet number) and the last (broadcast).");
             }
             return steps;
         }
 
+        public static bool TryFromCidr(string input, out SubnetProblem? problem, out string errorMessage)
+        {
+            problem = null;
+            errorMessage = "";
+
+            // 1. Must be exactly "<network>/<prefix>"
+            string[] parts = input.Split('/');
+            if (parts.Length != 2)
+            {
+                errorMessage = "Input must be in the form of <network>/<prefix>";
+                return false;
+            }
+
+            // 2. The network part must be a valid IPv4 address
+            if (!Ipv4.TryParse(parts[0], out uint network))
+            {
+                errorMessage = $"Invalid network [{parts[0]}]";
+                return false;
+            }
+
+            // 3. The prefix must be a number between 0 and 32
+            if (!int.TryParse(parts[1], out int prefix) || prefix < 0 || prefix > 32)
+            {
+                errorMessage = $"Invalid prefix [{parts[1]}]";
+                return false;
+            }
+
+            // 4. Only class A, B and C can be subnetted (D is multicast, E is reserved)
+            char addressClass = Ipv4.GetClass(network);
+            if (!"ABC".Contains(addressClass))
+            {
+                errorMessage = $"{Ipv4.Format(network)} is class {addressClass}. Only class A, B and C are supported";
+                return false;
+            }
+
+            // 5. Prefix must be at least the class default (0+ borrowed bits) and at most /31
+            int defaultPrefix = Ipv4.GetDefaultPrefix(addressClass);
+            if (prefix < defaultPrefix || prefix > 31)
+            {
+                errorMessage = $"Prefix must be between /{defaultPrefix} and /31 for class {addressClass}";
+                return false;
+            }
+
+            // 6. The network part must be valid for the prefix (no host bits set)
+            uint mask = Ipv4.MaskFromPrefix(prefix);
+            uint hostPart = network & ~mask;
+            if (hostPart != 0)
+            {
+                errorMessage = $"Network part of {Ipv4.Format(network)} is not valid for /{prefix}. Did you mean {Ipv4.Format(network & mask)}/{prefix}?";
+                return false;
+            }
+
+            // 7. If all checks passed, create the SubnetProblem
+            problem = new SubnetProblem
+            {
+                Network = network,
+                Type = ProblemType.Cidr,
+                NeededSubnets = 0,
+                NeededHosts = 0,
+                BorrowedBits = prefix - defaultPrefix
+            };
+            return true;
+        }
         private static string Ordinal(int n)
         {
             if (n % 100 is 11 or 12 or 13) return $"{n}th";

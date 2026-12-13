@@ -49,7 +49,7 @@
 
         @if (problem is not null)
         {
-            <div class="card">
+            <div class="card mb-4">
                 <div class="card-body">
                     <h2 class="fs-5 mb-3">Problem</h2>
                     <p class="mb-1">Network address: <span class="font-monospace">@Ipv4.Format(problem.Network)
@@ -95,6 +95,42 @@
                 </div>
             </div>
         }
+    <div class="card">
+        <div class="card-body">
+            <h2 class="fs-5 mb-1">Answer key</h2>
+            <p class="text-secondary small mb-3">Check a CIDR problem from class, e.g. 172.16.0.0/22</p>
+            <form @onsubmit="ShowAnswers">
+                <div class="input-group">
+                    <input class="form-control font-monospace" @bind="keyInput" @bind:event="oninput" />
+                    <button type="submit" class="btn btn-outline-primary">Show answers</button>
+                </div>
+            </form>
+
+            @if (keyError is not null)
+            {
+                <p class="small text-danger mt-2 mb-0">@keyError</p>
+            }
+
+            @if (keySteps.Count > 0)
+            {
+                <div class="mt-3">
+                    @foreach (var step in keySteps)
+                    {
+                        <div class="d-flex justify-content-between align-items-baseline gap-3 mb-1 small">
+                            <span class="text-secondary">@step.Question</span>
+                            <span class="font-monospace text-success text-nowrap">@step.Answer</span>
+                        </div>
+                    }
+                    @if (keyIsRouterLink)
+                    {
+                        <p class="small text-warning mt-2 mb-0">
+                            <i class="bi bi-info-circle"></i> /31 has no usable hosts by the formula, but it's used for point-to-point links between routers.
+                        </p>
+                    }
+                </div>
+            }
+        </div>
+    </div>
     </div>
 
     <div class="col-lg-6">
@@ -173,6 +209,11 @@
     private ElementReference newButtonRef;
     private bool focusInput;
 
+    private string keyInput = "172.16.0.0/22";
+    private string? keyError;
+    private List<SubnetStep> keySteps = new();
+    private bool keyIsRouterLink;
+
     private SubnetStep? CurrentStep => currentIndex < steps.Count ? steps[currentIndex] : null;
 
     private void NewProblem()
@@ -219,6 +260,23 @@
         }
     }
 
+    private void ShowAnswers()
+    {
+        keySteps = new();
+        keyIsRouterLink = false;
+
+        if (SubnetProblem.TryFromCidr(keyInput.Trim(), out SubnetProblem? keyProblem, out string error))
+        {
+            keyError = null;
+            keySteps = keyProblem!.BuildSteps(new Random(1), includeRanges);
+            keyIsRouterLink = keyProblem.Prefix == 31;
+        }
+        else
+        {
+            keyError = error;
+        }
+    }
+
     private void FinishStep(bool revealed)
     {
         finished.Add(new FinishedStep(CurrentStep!, hintsUsed, revealed));
@@ -254,7 +312,8 @@
     {
         { Revealed: true } => "text-danger",
         { HintsUsed: 2 } => "hint-2",
-        { HintsUsed: 1 } => "hint-1",
+        {
+            HintsUsed: 1 } => "hint-1",
         _ => "text-success"
     };
 
@@ -267,9 +326,11 @@
         focusInput = true;
     }
 
-    private void OnInput(string value)
+    private void OnInput(string? value)
     {
+        value ??= ""; // If values is null, make it an empty string
         bool typing = value.Length > input.Length;
+        
 
         // Numpad + toggles the cheat sheet
         if (value.Contains('+'))

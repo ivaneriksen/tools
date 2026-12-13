@@ -5,6 +5,39 @@ namespace BaseConverter.Tests
     public class SubnetProblemTests
     {
         [Theory]
+        [InlineData("172.16.0.0/22", 22)]
+        [InlineData("192.168.10.0/27", 27)]
+        [InlineData("10.0.0.0/19", 19)]
+        [InlineData("172.16.0.0/16", 16)]   // 0 borrowed bits
+        [InlineData("192.168.10.0/31", 31)] // router link
+        public void TryFromCidr_ValidInput_ReturnsCidrProblem(string input, int expectedPrefix)
+        {
+            bool ok = SubnetProblem.TryFromCidr(input, out SubnetProblem? problem, out string error);
+
+            Assert.True(ok, error);
+            Assert.NotNull(problem);
+            Assert.Equal(ProblemType.Cidr, problem.Type);
+            Assert.Equal(expectedPrefix, problem.Prefix);
+        }
+
+        [Theory]
+        [InlineData("172.16.0.0")]       // no prefix
+        [InlineData("300.1.1.0/24")]     // invalid IP
+        [InlineData("10.0.0.0/abc")]     // prefix not a number
+        [InlineData("230.0.0.0/24")]     // class D
+        [InlineData("10.0.0.0/7")]       // below class default
+        [InlineData("192.168.1.0/32")]   // above /31
+        [InlineData("192.168.1.70/26")]  // host bits set
+        public void TryFromCidr_InvalidInput_ReturnsFalseWithMessage(string input)
+        {
+            bool ok = SubnetProblem.TryFromCidr(input, out SubnetProblem? problem, out string error);
+
+            Assert.False(ok);
+            Assert.Null(problem);
+            Assert.NotEmpty(error);
+        }
+
+        [Theory]
         [InlineData('A')]
         [InlineData('B')]
         [InlineData('C')]

@@ -110,7 +110,25 @@ namespace BaseConverter.Core
             }
             return result;
         }
-
+        // TryParse for human input, returns false if invalid, otherwise returns true and sets result to the parsed value
+        public static bool TryParse(string s, out uint result)
+        {
+            result = 0;
+            string[] parts = s.Split('.');
+            if (parts.Length != 4)
+            {
+                return false;
+            }
+            foreach (string part in parts)
+            {
+                if (!uint.TryParse(part, out uint octet) || octet > 255)
+                {
+                    return false;
+                }
+                result = (result << 8) | octet;
+            }
+            return true;
+        }
         public static string Format(uint value)
         {
             string result = "";
