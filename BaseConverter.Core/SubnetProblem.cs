@@ -143,7 +143,7 @@ namespace BaseConverter.Core
                 $"You borrowed {BorrowedBits} bits.",
                 $"2^{BorrowedBits} = ?");
 
-            Add("What is the total number of host addresses per subnet?",
+            Add("What is the total number of addresses per subnet?",
                 totalHosts.ToString(),
                 $"32 - {Prefix} = {hostBits} host bits are left.",
                 $"2^{hostBits} = ?");
