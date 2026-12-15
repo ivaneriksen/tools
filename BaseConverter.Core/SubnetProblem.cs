@@ -148,7 +148,7 @@ namespace BaseConverter.Core
                 $"32 - {Prefix} = {hostBits} host bits are left.",
                 $"2^{hostBits} = ?");
 
-            Add("How many usable addresses are there per subnet?",
+            Add("What is the total number of usable addresses per subnet?",
                 (totalHosts - 2).ToString(),
                 "Two addresses in every subnet can't be given to a device.",
                 "Subtract the subnet number and the broadcast address.");
